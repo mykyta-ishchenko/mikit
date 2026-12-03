@@ -34,11 +34,20 @@ Go through each. Skip only what the diff genuinely does not touch, and say what 
 
 - **Intent.** Does it do what the task asked, all of it, and nothing the task did not ask for?
 - **Verification.** Does the description say what was actually run on this commit and what it
-  showed, and what could not be run? A behavior change with no sign it was ever run, or a claim the
-  CI results contradict, is a finding.
+  showed, and what could not be run? Read the head commit's check runs yourself: a failing check, a
+  behavior change with no sign it was ever run, or a claim the results contradict, is a finding.
+  Where the environment allows, run the tests and type checks that cover the change, and say what
+  you ran.
+- **Consumers.** When the change alters something others depend on (an API request or response, a
+  schema, an event, a stored format, a config key, a CLI flag), find every consumer you can reach,
+  other repositories checked out for you included, and say what each one sees after the change and
+  whether the release order keeps them working.
 - **Approach.** Is the design right for this codebase? Would a simpler structure, an existing
-  abstraction, or a different split of responsibilities do the job? When you propose a different
-  design, argue it with `mikit:bookworm`.
+  abstraction, or a different split of responsibilities do the job? For every real decision the
+  change makes (a data shape, a boundary, a dependency, an order of rollout, a trade of one quality
+  for another), name at least one alternative that was available and compare them: what each costs
+  now and later, what each makes harder. Do this even when the chosen option wins; the author should
+  see that it was weighed. When the alternative is better, argue it with `mikit:bookworm`.
 - **Architecture.** Are the pieces in the right layers and modules? Any new coupling, cycles, or
   leaked boundaries?
 - **Correctness.** Edge cases, error paths, concurrency, resources. The `code-review` skill does
@@ -86,6 +95,8 @@ Go through each. Skip only what the diff genuinely does not touch, and say what 
 1. Invoke `mikit:learn-project`.
 
 2. Understand the intent: task, description, linked issues, the conversation if there is one.
+   If the project keeps a review checklist (its instructions or the review prompt say where), go
+   through every item that the diff touches, as part of "What to check".
 
 3. If this is a follow-up review: note which earlier issues are resolved and which are open, verify
    fixes are actually in the diff and not just acknowledged, look only at what changed since the
@@ -107,12 +118,46 @@ Go through each. Skip only what the diff genuinely does not touch, and say what 
    `code-review` skill launches, and write nothing until all of them have returned. A headless run
    ends the moment you stop to wait for a background agent, and the review is never posted.
 
-7. Write it up in two layers. One overall block, in this order: the verdict in one line (merge,
-   merge after fixes, or rework, and what blocks it); the judgment on intent, approach, and
-   architecture; anything with no single line to sit on; the dimensions you skipped and why. Then
-   inline comments on the exact lines or hunks for every finding that has one. Group related nits
-   into one comment so the author is not buried. Every finding: severity, reason, suggested change.
-   Plain words, short sentences, no filler, like a developer would write it.
+7. Write it up in two layers, by "How to write it" below. One overall block, in this order:
+   - **TL;DR**: the verdict (merge, merge after fixes, or rework) and, in one or two sentences, what
+     the change does and what must happen before it merges. Key nouns in bold.
+   - **Risks**, if any: one line each, `**Risk:** what happens, to whom, when. → what to do.`
+   - **Decisions**: each real decision the change makes, one short block per decision, at most
+     three: what was chosen, the best alternative, the trade-off between them (what the choice
+     gains, what it gives up), and your call: keep it, or switch and why. A change with no real
+     decision (a version bump, a rename, a copy fix) says so in one line.
+   - One line on what you did not check and why.
+
+   Then inline comments on the exact lines or hunks for every finding that has one. Group related
+   nits into one comment so the author is not buried. Every finding: severity, what happens, why,
+   what to change.
+
+## How to write it
+
+The reader skims a review between other work, and may not be the one who wrote the code. They must
+get every point on the first read.
+
+- **Effect first.** A finding opens with what goes wrong in terms the reader already knows: what
+  breaks, for whom, and when. The mechanism comes after, and only as much of it as the fix needs.
+- **Plain words, short sentences.** One idea per sentence. Name things the way the team talks about
+  them (the search screen, the entry endpoint, the app on the App Store), not by internal symbols. A
+  code name goes in backticks only when it helps the reader find the line. A term the reader may
+  not know gets a few-word gloss the first time.
+- **Only findings.** Leave out what you checked and found fine; one line on scope is enough. No
+  restating the diff, no praise, no filler.
+- **Short lists.** At most five bullets per list. More than that is two lists or one finding.
+- No em dashes and no `·` separators.
+
+Bad: "`count()` over the unnested arrays equals the number of entries, because `Emotions`/`Tags`
+are ordered sets and tags are a fixed enum."
+
+Good: "The counts are right: an entry can't hold the same emotion or tag twice."
+
+A decision block:
+
+> **Search returns both kinds of match in one answer.** The other way was two calls, exact first,
+> then similar. One answer saves the app a request and a merge step; it costs a paging cursor that
+> carries which part it is in. Keep it: the app was going to merge the two lists anyway.
 
 ## Severity Markers
 
