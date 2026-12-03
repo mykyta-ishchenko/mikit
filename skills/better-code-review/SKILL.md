@@ -43,8 +43,11 @@ Go through each. Skip only what the diff genuinely does not touch, and say what 
   other repositories checked out for you included, and say what each one sees after the change and
   whether the release order keeps them working.
 - **Approach.** Is the design right for this codebase? Would a simpler structure, an existing
-  abstraction, or a different split of responsibilities do the job? When you propose a different
-  design, argue it with `mikit:bookworm`.
+  abstraction, or a different split of responsibilities do the job? For every real decision the
+  change makes (a data shape, a boundary, a dependency, an order of rollout, a trade of one quality
+  for another), name at least one alternative that was available and compare them: what each costs
+  now and later, what each makes harder. Do this even when the chosen option wins; the author should
+  see that it was weighed. When the alternative is better, argue it with `mikit:bookworm`.
 - **Architecture.** Are the pieces in the right layers and modules? Any new coupling, cycles, or
   leaked boundaries?
 - **Correctness.** Edge cases, error paths, concurrency, resources. The `code-review` skill does
@@ -119,7 +122,10 @@ Go through each. Skip only what the diff genuinely does not touch, and say what 
    - **TL;DR**: the verdict (merge, merge after fixes, or rework) and, in one or two sentences, what
      the change does and what must happen before it merges. Key nouns in bold.
    - **Risks**, if any: one line each, `**Risk:** what happens, to whom, when. → what to do.`
-   - The judgment on intent and approach, in a few sentences, only where it says something.
+   - **Decisions**: each real decision the change makes, one short block per decision, at most
+     three: what was chosen, the best alternative, the trade-off between them (what the choice
+     gains, what it gives up), and your call: keep it, or switch and why. A change with no real
+     decision (a version bump, a rename, a copy fix) says so in one line.
    - One line on what you did not check and why.
 
    Then inline comments on the exact lines or hunks for every finding that has one. Group related
@@ -146,6 +152,12 @@ Bad: "`count()` over the unnested arrays equals the number of entries, because `
 are ordered sets and tags are a fixed enum."
 
 Good: "The counts are right: an entry can't hold the same emotion or tag twice."
+
+A decision block:
+
+> **Search returns both kinds of match in one answer.** The other way was two calls, exact first,
+> then similar. One answer saves the app a request and a merge step; it costs a paging cursor that
+> carries which part it is in. Keep it: the app was going to merge the two lists anyway.
 
 ## Severity Markers
 
